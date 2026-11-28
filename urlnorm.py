@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from urllib.parse import urldefrag, urlparse, urlunparse
+from urllib.parse import unquote_plus, urldefrag, urlparse, urlunparse
+
+
+TRACKING_QUERY_KEYS = {"fbclid", "gclid", "msclkid"}
 
 
 def normalize_url(url: str) -> str:
@@ -20,4 +23,10 @@ def normalize_url(url: str) -> str:
     scheme = p.scheme.lower()
     if scheme == "http":
         scheme = "https"
-    return urlunparse((scheme, netloc, path, "", "", ""))
+    query_parts = []
+    for part in p.query.split("&"):
+        key = unquote_plus(part.partition("=")[0]).lower()
+        if key.startswith("utm_") or key in TRACKING_QUERY_KEYS:
+            continue
+        query_parts.append(part)
+    return urlunparse((scheme, netloc, path, "", "&".join(query_parts), ""))
